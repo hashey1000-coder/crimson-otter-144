@@ -49,7 +49,7 @@ export function formatLocalTime(dateStr: string, tz?: string): string {
   const day = d.toLocaleDateString("en-CA", { timeZone: zone, month: "short", day: "numeric" });
   if (!tz) return `${time} ET, ${day}`;
   const abbr =
-    new Intl.DateTimeFormat("en-CA", { timeZone: zone, timeZoneName: "short" })
+    new Intl.DateTimeFormat("en-CA", { timeZone: zone, timeZoneName: "shortGeneric" })
       .formatToParts(d)
       .find((p) => p.type === "timeZoneName")?.value ?? "";
   return `${time} ${abbr}, ${day}`.replace(/\s+,/, ",");

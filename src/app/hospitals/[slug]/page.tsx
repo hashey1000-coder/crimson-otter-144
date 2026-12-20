@@ -80,7 +80,7 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
   const hasLive = hospital.wait_minutes !== null;
   const publishesLive = hospital.metric !== "none";
   const zoneLabel =
-    new Intl.DateTimeFormat("en-CA", { timeZone: tz, timeZoneName: "long" })
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, timeZoneName: "longGeneric" })
       .formatToParts(new Date())
       .find((p) => p.type === "timeZoneName")?.value ?? "local time";
 

@@ -15,6 +15,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
+  verification: { google: "-6vx-60YHD9E1KG89HoUHUqtO7NRAsZXqsqYAPrfwSI" },
   title: {
     default: "ER Wait Times in Canada: Live Emergency Department Waits by Hospital",
     template: `%s | ${SITE_NAME}`,

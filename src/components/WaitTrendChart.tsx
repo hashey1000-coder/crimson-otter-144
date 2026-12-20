@@ -10,21 +10,23 @@ function asUtc(dateStr: string): string {
   return /[zZ]|[+-]\d\d:?\d\d$/.test(dateStr) ? dateStr : dateStr.replace(" ", "T") + "Z";
 }
 
-function fmtTick(dateStr: string): string {
+function fmtTick(dateStr: string, tz = "America/Toronto"): string {
   return new Date(asUtc(dateStr)).toLocaleString("en-CA", {
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "America/Toronto",
+    timeZone: tz,
   });
 }
 
 export function WaitTrendChart({
   readings,
   hospitalName,
+  tz,
 }: {
   readings: WaitReading[];
   hospitalName: string;
+  tz?: string;
 }) {
   // Oldest → newest, numeric readings only.
   const points = readings
@@ -188,7 +190,7 @@ export function WaitTrendChart({
             className="fill-gray-400"
             style={{ fontSize: "12px" }}
           >
-            {fmtTick(points[idx].t)}
+            {fmtTick(points[idx].t, tz)}
           </text>
         ))}
       </svg>

@@ -1,5 +1,8 @@
 import { getDb } from "../db";
 import { getTypicalWait } from "../typical-waits";
+import { localParts } from "../utils";
+import { PROVINCES, tzForRegion } from "../provinces";
+import { RANGE_METRICS } from "../metrics";
 
 export interface Hospital {
   id: string;
@@ -331,4 +334,110 @@ export function getRegions(): { region: string; country: string; count: number }
        ORDER BY region`
     )
     .all() as { region: string; country: string; count: number }[];
+}
+
+export interface WaitPatterns {
+  /** Average figure by local hour (null where too few readings). */
+  byHour: (number | null)[];
+  /** Average figure by weekday, Monday first. */
+  byDay: (number | null)[];
+  readingCount: number;
+  daysCovered: number;
+  todayMax: number | null;
+  todayMin: number | null;
+}
+
+/**
+ * Hour-of-day and day-of-week averages from a department's own stored
+ * readings, in its local time. Null until there is enough history to say
+ * anything (at least 12 hours of the day with 3+ readings each).
+ */
+export function getHospitalWaitPatterns(hospitalId: string, tz: string, days = 28, minPerBucket = 3): WaitPatterns | null {
+  const rows = getDb()
+    .prepare(
+      `SELECT wait_minutes, scraped_at FROM wait_readings
+       WHERE hospital_id = ? AND wait_minutes IS NOT NULL AND scraped_at >= datetime('now', ?)`
+    )
+    .all(hospitalId, `-${days} days`) as { wait_minutes: number; scraped_at: string }[];
+  if (rows.length < 24) return null;
+  const hourSum = Array(24).fill(0), hourN = Array(24).fill(0);
+  const daySum = Array(7).fill(0), dayN = Array(7).fill(0);
+  const dates = new Set<string>();
+  const today = localParts(new Date().toISOString(), tz).date;
+  let todayMax: number | null = null, todayMin: number | null = null;
+  for (const r of rows) {
+    const p = localParts(r.scraped_at, tz);
+    dates.add(p.date);
+    hourSum[p.hour] += r.wait_minutes; hourN[p.hour]++;
+    daySum[p.dow] += r.wait_minutes; dayN[p.dow]++;
+    if (p.date === today) {
+      todayMax = todayMax === null ? r.wait_minutes : Math.max(todayMax, r.wait_minutes);
+      todayMin = todayMin === null ? r.wait_minutes : Math.min(todayMin, r.wait_minutes);
+    }
+  }
+  const mean = (sum: number[], n: number[]) => sum.map((v, i) => (n[i] >= minPerBucket ? Math.round(v / n[i]) : null));
+  const byHour = mean(hourSum, hourN);
+  if (byHour.filter((v) => v !== null).length < 12) return null;
+  // Weekday averages only once most days of the week have been seen twice.
+  const byDay = dates.size >= 10 ? mean(daySum, dayN) : Array(7).fill(null);
+  return { byHour, byDay, readingCount: rows.length, daysCovered: dates.size, todayMax, todayMin };
+}
+
+export interface BusynessPattern {
+  /** Index by local hour: 100 = each department's own average. */
+  byHour: (number | null)[];
+  readingCount: number;
+  departments: number;
+  daysCovered: number;
+}
+
+/**
+ * How busy departments are by local hour of day, relative to each one's own
+ * average, so different measures can be combined without comparing them
+ * directly. Null until there is enough history.
+ */
+export function getBusynessByHour(days = 28): BusynessPattern | null {
+  const rows = getDb()
+    .prepare(
+      `SELECT r.hospital_id, r.wait_minutes, r.scraped_at, h.region, h.metric
+       FROM wait_readings r JOIN hospitals h ON h.id = r.hospital_id
+       WHERE r.wait_minutes IS NOT NULL AND r.wait_minutes > 0 AND r.scraped_at >= datetime('now', ?)`
+    )
+    .all(`-${days} days`) as { hospital_id: string; wait_minutes: number; scraped_at: string; region: string | null; metric: string }[];
+  const byHosp = new Map<string, typeof rows>();
+  for (const r of rows) {
+    if (RANGE_METRICS.has(r.metric)) continue;
+    const list = byHosp.get(r.hospital_id) ?? [];
+    list.push(r);
+    byHosp.set(r.hospital_id, list);
+  }
+  const sum = Array(24).fill(0), n = Array(24).fill(0);
+  const dates = new Set<string>();
+  let used = 0, count = 0;
+  for (const list of byHosp.values()) {
+    if (list.length < 24) continue;
+    const avg = list.reduce((a, r) => a + r.wait_minutes, 0) / list.length;
+    if (avg <= 0) continue;
+    used++;
+    const tz = tzForRegion(list[0].region);
+    for (const r of list) {
+      const p = localParts(r.scraped_at, tz);
+      dates.add(p.date);
+      sum[p.hour] += r.wait_minutes / avg;
+      n[p.hour]++;
+      count++;
+    }
+  }
+  if (used < 10) return null;
+  const byHour = sum.map((v, i) => (n[i] >= 20 ? Math.round((v / n[i]) * 100) : null));
+  if (byHour.filter((v) => v !== null).length < 18) return null;
+  return { byHour, readingCount: count, departments: used, daysCovered: dates.size };
+}
+
+/** Provinces in display order with listed / live counts. */
+export function provinceCoverage(all: HospitalWithWait[]) {
+  return PROVINCES.map((p) => {
+    const list = all.filter((h) => h.region === p.name);
+    return { province: p, listed: list.length, live: list.filter((h) => h.wait_minutes !== null).length };
+  });
 }

@@ -21,20 +21,23 @@ function relativeTime(dateStr: string, now: number): string {
 
 // Pin the timezone so the server build (UTC) and the visitor's browser format
 // the clock identically — otherwise the two disagree and hydration fails.
-function clockTime(dateStr: string): string {
-  return new Date(asUtc(dateStr)).toLocaleString("en-CA", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/Toronto",
-  });
+function clockTime(dateStr: string, tz = "America/Toronto"): string {
+  // Built from numeric parts only, so Node's and the browser's locale data
+  // can't format it differently (e.g. "a.m." vs "AM") and break hydration.
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date(asUtc(dateStr)));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  return `${get("hour").padStart(2, "0").replace(/^24$/, "00")}:${get("minute").padStart(2, "0")}`;
 }
 
 export function HospitalHistory({
   readings,
   hospitalName,
+  tz,
 }: {
   readings: WaitReading[];
   hospitalName: string;
+  tz?: string;
 }) {
   const [showAll, setShowAll] = useState(false);
   const visibleReadings = showAll ? readings : readings.slice(0, 12);
@@ -66,17 +69,17 @@ export function HospitalHistory({
                 Time
               </th>
               <th scope="col" className="pb-2 pl-3 text-right text-xs font-semibold text-gray-500 uppercase">
-                <span className="sm:hidden">Wait</span>
-                <span className="hidden sm:inline">Typical Time in Dept</span>
+                <span className="sm:hidden">Figure</span>
+                <span className="hidden sm:inline">Published figure</span>
               </th>
               <th scope="col" className="pb-2 pl-3 text-right text-xs font-semibold text-gray-500 uppercase">
                 Change
               </th>
               <th scope="col" className="hidden sm:table-cell pb-2 pl-3 text-right text-xs font-semibold text-gray-500 uppercase">
-                Patients
+                Waiting
               </th>
               <th scope="col" className="hidden sm:table-cell pb-2 pl-3 text-right text-xs font-semibold text-gray-500 uppercase">
-                Total in Dept
+                In department
               </th>
             </tr>
           </thead>
@@ -95,14 +98,14 @@ export function HospitalHistory({
               return (
                 <tr key={r.id}>
                   <td className="py-2.5 text-gray-600" suppressHydrationWarning>
-                    <span>
+                    <span suppressHydrationWarning>
                       {now === null
-                        ? clockTime(r.scraped_at)
+                        ? clockTime(r.scraped_at, tz)
                         : relativeTime(r.scraped_at, now)}
                     </span>
                     {now !== null && (
                       <span className="text-gray-400 text-xs ml-1.5">
-                        {clockTime(r.scraped_at)}
+                        {clockTime(r.scraped_at, tz)}
                       </span>
                     )}
                   </td>

@@ -38,15 +38,39 @@ function toRad(deg: number): number {
  * relative phrases ("5 min ago") would be frozen at build time. SQLite
  * timestamps are UTC without a zone marker, so treat them as UTC explicitly.
  */
-export function formatLocalTime(dateStr: string): string {
+export function formatLocalTime(dateStr: string, tz?: string): string {
   const iso = /[zZ]|[+-]\d\d:?\d\d$/.test(dateStr) ? dateStr : dateStr.replace(" ", "T") + "Z";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
+  const zone = tz ?? "America/Toronto";
   const time = d
-    .toLocaleTimeString("en-CA", { timeZone: "America/Toronto", hour: "numeric", minute: "2-digit", hour12: true })
+    .toLocaleTimeString("en-CA", { timeZone: zone, hour: "numeric", minute: "2-digit", hour12: true })
     .replace(/\s+/g, " ");
-  const day = d.toLocaleDateString("en-CA", { timeZone: "America/Toronto", month: "short", day: "numeric" });
-  return `${time} ET, ${day}`;
+  const day = d.toLocaleDateString("en-CA", { timeZone: zone, month: "short", day: "numeric" });
+  if (!tz) return `${time} ET, ${day}`;
+  const abbr =
+    new Intl.DateTimeFormat("en-CA", { timeZone: zone, timeZoneName: "short" })
+      .formatToParts(d)
+      .find((p) => p.type === "timeZoneName")?.value ?? "";
+  return `${time} ${abbr}, ${day}`.replace(/\s+,/, ",");
+}
+
+/** Local date (YYYY-MM-DD), hour (0-23) and weekday (0 = Monday) in a zone. */
+export function localParts(dateStr: string, tz: string): { date: string; hour: number; dow: number } {
+  const iso = /[zZ]|[+-]\d\d:?\d\d$/.test(dateStr) ? dateStr : dateStr.replace(" ", "T") + "Z";
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23", weekday: "short",
+  }).formatToParts(new Date(iso));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const dows = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, hour: parseInt(get("hour"), 10) % 24, dow: Math.max(0, dows.indexOf(get("weekday").slice(0, 3))) };
+}
+
+/** "6am", "midday", "11pm". */
+export function hourLabel(h: number): string {
+  if (h === 0) return "midnight";
+  if (h === 12) return "midday";
+  return h < 12 ? `${h}am` : `${h - 12}pm`;
 }
 
 /** Operator name for display (kept as a function so call sites stay simple). */

@@ -9,9 +9,29 @@ export interface Province {
   slug: string;
   /** What the province (or its health authorities) publishes, in plain words. */
   publishes: string;
+  /** IANA time zone used to show local times for its hospitals. */
+  tz: string;
+  /** Free nurse advice line, as listed in the health-lines guide. */
+  healthLine: string;
 }
 
-export const PROVINCES: Province[] = [
+const EXTRA: Record<string, { tz: string; healthLine: string }> = {
+  BC: { tz: "America/Vancouver", healthLine: "HealthLink BC: call 811" },
+  AB: { tz: "America/Edmonton", healthLine: "Health Link: call 811" },
+  SK: { tz: "America/Regina", healthLine: "HealthLine: call 811" },
+  MB: { tz: "America/Winnipeg", healthLine: "Health Links – Info Santé (see the Manitoba government website for the current number)" },
+  ON: { tz: "America/Toronto", healthLine: "Health811: call 811" },
+  QC: { tz: "America/Toronto", healthLine: "Info-Santé: call 811" },
+  NB: { tz: "America/Moncton", healthLine: "Tele-Care: call 811" },
+  NS: { tz: "America/Halifax", healthLine: "Call 811" },
+  PE: { tz: "America/Halifax", healthLine: "Call 811" },
+  NL: { tz: "America/St_Johns", healthLine: "811 HealthLine: call 811" },
+  YT: { tz: "America/Whitehorse", healthLine: "Call 811" },
+  NT: { tz: "America/Yellowknife", healthLine: "Check your territorial health department" },
+  NU: { tz: "America/Iqaluit", healthLine: "Check your territorial health department" },
+};
+
+const BASE: Omit<Province, "tz" | "healthLine">[] = [
   { code: "AB", name: "Alberta", slug: "alberta", publishes: "Alberta Health Services posts estimated waits to see a physician for emergency departments and urgent care centres in Calgary, Edmonton and several other cities." },
   { code: "BC", name: "British Columbia", slug: "british-columbia", publishes: "edwaittimes.ca (Vancouver Coastal Health, Providence Health Care, PHSA) and Island Health publish waits for some sites. Fraser Health paused its wait times in August 2026. Interior Health and Northern Health do not publish live waits." },
   { code: "MB", name: "Manitoba", slug: "manitoba", publishes: "The Winnipeg Regional Health Authority posts estimated waits for Winnipeg emergency departments and urgent care centres. Rural Manitoba has no public live data." },
@@ -26,6 +46,13 @@ export const PROVINCES: Province[] = [
   { code: "NU", name: "Nunavut", slug: "nunavut", publishes: "No live emergency-department wait data is published." },
   { code: "YT", name: "Yukon", slug: "yukon", publishes: "No live emergency-department wait data is published." },
 ];
+
+export const PROVINCES: Province[] = BASE.map((p) => ({ ...p, ...EXTRA[p.code] }));
+
+/** Time zone for a hospital's province (Eastern if unknown). */
+export function tzForRegion(region: string | null | undefined): string {
+  return provinceByName(region)?.tz ?? "America/Toronto";
+}
 
 export function provinceByName(name: string | null | undefined): Province | undefined {
   return PROVINCES.find((p) => p.name === name);

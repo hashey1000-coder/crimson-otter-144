@@ -105,7 +105,10 @@ export async function scrapeQuebec(): Promise<SourceResult> {
     const url = page === 1 ? PAGE : `${PAGE}?tx_solr%5Bpage%5D=${page}`;
     const $ = cheerio.load(await fetchText(url));
     const elements = $(".hospital_element");
-    if (elements.length === 0) break;
+    if (elements.length === 0) {
+      console.log(`    Québec.ca page ${page}: no cards (${$("title").text().trim().slice(0, 80)})`);
+      break;
+    }
     let added = 0;
     elements.each((_, el) => {
       const name = $(el).find(".title .font-weight-bold").first().text().replace(/\s+/g, " ").trim();
@@ -165,6 +168,7 @@ export async function scrapeQuebec(): Promise<SourceResult> {
         },
       });
     });
+    console.log(`    Québec.ca page ${page}: ${elements.length} cards, ${added} new`);
     if (added === 0) break;
     await new Promise((r) => setTimeout(r, 400)); // be polite between pages
   }

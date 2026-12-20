@@ -102,11 +102,21 @@ export async function scrapeQuebec(): Promise<SourceResult> {
   const sites: Site[] = [];
   const seen = new Set<string>();
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const url = page === 1 ? PAGE : `${PAGE}?tx_solr%5Bpage%5D=${page}`;
-    const $ = cheerio.load(await fetchText(url));
-    const elements = $(".hospital_element");
+    // Québec.ca's CDN intermittently answers a results page with an empty
+    // body for some networks; retry (alternating URL encodings) before giving up.
+    const variants = page === 1 ? [PAGE] : [`${PAGE}?tx_solr%5Bpage%5D=${page}`, `${PAGE}?tx_solr[page]=${page}`];
+    let $ = cheerio.load("");
+    let elements = $(".hospital_element");
+    for (let attempt = 0; attempt < 4 && elements.length === 0; attempt++) {
+      if (attempt > 0) await new Promise((r) => setTimeout(r, 2000 * attempt));
+      const base = variants[attempt % variants.length];
+      const html = await fetchText(attempt > 1 ? `${base}${base.includes("?") ? "&" : "?"}_r=${Date.now()}` : base).catch(() => "");
+      $ = cheerio.load(html);
+      elements = $(".hospital_element");
+      if (elements.length === 0) console.log(`    Québec.ca page ${page} attempt ${attempt + 1}: no cards (${html.length} bytes)`);
+    }
     if (elements.length === 0) {
-      console.log(`    Québec.ca page ${page}: no cards (${$("title").text().trim().slice(0, 80)})`);
+      if (page > 1) errors.push(`Québec.ca page ${page} returned no results after retries`);
       break;
     }
     let added = 0;

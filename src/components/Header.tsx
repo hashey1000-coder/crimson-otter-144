@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const NAV_ITEMS = [
-  { label: "Home", href: "/" },
   { label: "Hospitals", href: "/hospitals" },
   { label: "Compare", href: "/compare" },
   { label: "Map", href: "/map" },
   { label: "Provinces", href: "/provinces" },
+  { label: "Cities", href: "/cities" },
   { label: "Guides", href: "/guides" },
   { label: "FAQ", href: "/faq" },
   { label: "Near Me", href: "/near-me" },
@@ -89,7 +89,7 @@ export function Header({ builtAt }: { builtAt?: string }) {
       {/* Main nav */}
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-14 items-center justify-between">
-          <Link href="/" className="flex items-baseline gap-0.5">
+          <Link href="/" className="flex items-baseline gap-0.5 whitespace-nowrap shrink-0">
             <span className="text-xl font-extrabold text-[#12355B]">ER</span>
             <span className="text-xl font-bold text-gray-700">Wait Times</span>
             <span className="text-lg font-medium text-[#B91C1C]">Canada</span>
@@ -100,7 +100,7 @@ export function Header({ builtAt }: { builtAt?: string }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className="px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+                className="whitespace-nowrap px-2.5 xl:px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
               >
                 {item.label}
               </Link>
@@ -110,7 +110,7 @@ export function Header({ builtAt }: { builtAt?: string }) {
           <div className="flex items-center gap-3">
             <a
               href="tel:911"
-              className="hidden lg:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#B91C1C] text-white hover:bg-[#991B1B] transition-colors"
+              className="hidden lg:inline-flex whitespace-nowrap items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#B91C1C] text-white hover:bg-[#991B1B] transition-colors"
             >
               Emergency? Call 911
             </a>

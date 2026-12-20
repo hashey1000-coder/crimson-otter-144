@@ -15,6 +15,7 @@ import {
 } from "@/lib/data/hospitals";
 import { metricFor, RANGE_METRICS } from "@/lib/metrics";
 import { tzForRegion } from "@/lib/provinces";
+import { majorCities, getCities } from "@/lib/data/cities";
 import { formatLocalTime, waitText, waitSeverity, severityDotColor, hourLabel } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -394,6 +395,28 @@ export default function HomePage() {
               </Link>
             );
           })}
+        </div>
+      </section>
+
+      {/* Cities */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 -mt-8">
+        <div className="rounded-2xl border border-gray-200 bg-white p-6">
+          <h3 className="font-semibold text-gray-900">ER wait times by city</h3>
+          <p className="text-sm text-gray-600 mt-1 mb-4">Every emergency department within 25 km of the city, with the latest figures.</p>
+          <ul className="flex flex-wrap gap-2">
+            {majorCities().map((c) => (
+              <li key={c.slug}>
+                <Link href={`/cities/${c.slug}`} className="inline-block rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-700 hover:border-[#12355B] hover:text-[#12355B] transition-colors">
+                  {c.name}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link href="/cities" className="inline-block rounded-full bg-[#12355B] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#0C2640]">
+                All {getCities().length} cities &rarr;
+              </Link>
+            </li>
+          </ul>
         </div>
       </section>
 

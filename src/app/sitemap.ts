@@ -3,6 +3,7 @@ import { getAllHospitalsWithWaits } from "@/lib/data/hospitals";
 import { PROVINCES } from "@/lib/provinces";
 import { SITE_URL } from "@/lib/site";
 import { GUIDES } from "@/lib/guides";
+import { getCities } from "@/lib/data/cities";
 
 export const dynamic = "force-static";
 
@@ -19,6 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/map/`, lastModified: now, changeFrequency: "hourly", priority: 0.8 },
     { url: `${baseUrl}/compare/`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
     { url: `${baseUrl}/provinces/`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
+    { url: `${baseUrl}/cities/`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { url: `${baseUrl}/near-me/`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${baseUrl}/guides/`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: `${baseUrl}/faq/`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
@@ -48,6 +50,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
+  const cityPages: MetadataRoute.Sitemap = getCities().map((c) => ({
+    url: `${baseUrl}/cities/${c.slug}/`,
+    lastModified: now,
+    changeFrequency: "hourly" as const,
+    priority: 0.8,
+  }));
+
   const guidePages: MetadataRoute.Sitemap = GUIDES.map((g) => ({
     url: `${baseUrl}/guides/${g.slug}/`,
     lastModified: now,
@@ -56,7 +65,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   // Self-referencing en-CA hreflang on every URL (the site is a .com aimed at Canada).
-  return [...staticPages, ...hospitalPages, ...regionPages, ...guidePages].map((e) => ({
+  return [...staticPages, ...hospitalPages, ...regionPages, ...cityPages, ...guidePages].map((e) => ({
     ...e,
     alternates: { languages: { "en-CA": e.url } },
   }));

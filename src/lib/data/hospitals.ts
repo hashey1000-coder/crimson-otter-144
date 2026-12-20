@@ -396,7 +396,11 @@ export interface BusynessPattern {
  * average, so different measures can be combined without comparing them
  * directly. Null until there is enough history.
  */
-export function getBusynessByHour(days = 28): BusynessPattern | null {
+export function getBusynessByHour(
+  days = 28,
+  opts: { ids?: Set<string>; minDepartments?: number; minPerHour?: number } = {}
+): BusynessPattern | null {
+  const { ids, minDepartments = 10, minPerHour = 20 } = opts;
   const rows = getDb()
     .prepare(
       `SELECT r.hospital_id, r.wait_minutes, r.scraped_at, h.region, h.metric
@@ -407,6 +411,7 @@ export function getBusynessByHour(days = 28): BusynessPattern | null {
   const byHosp = new Map<string, typeof rows>();
   for (const r of rows) {
     if (RANGE_METRICS.has(r.metric)) continue;
+    if (ids && !ids.has(r.hospital_id)) continue;
     const list = byHosp.get(r.hospital_id) ?? [];
     list.push(r);
     byHosp.set(r.hospital_id, list);
@@ -428,8 +433,8 @@ export function getBusynessByHour(days = 28): BusynessPattern | null {
       count++;
     }
   }
-  if (used < 10) return null;
-  const byHour = sum.map((v, i) => (n[i] >= 20 ? Math.round((v / n[i]) * 100) : null));
+  if (used < minDepartments) return null;
+  const byHour = sum.map((v, i) => (n[i] >= minPerHour ? Math.round((v / n[i]) * 100) : null));
   if (byHour.filter((v) => v !== null).length < 18) return null;
   return { byHour, readingCount: count, departments: used, daysCovered: dates.size };
 }

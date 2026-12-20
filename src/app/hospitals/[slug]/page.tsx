@@ -25,6 +25,7 @@ import { WaitTrendChart } from "@/components/WaitTrendChart";
 import { WaitPatterns } from "@/components/WaitPatterns";
 import { PageTrust } from "@/components/PageTrust";
 import { HOSPITAL_DESCRIPTIONS } from "@/lib/hospital-descriptions";
+import { cityForHospital } from "@/lib/data/cities";
 
 export function generateStaticParams() {
   return getAllHospitalsWithWaits().map((h) => ({ slug: h.slug }));
@@ -135,6 +136,7 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
           [hospital.name, hospital.address, hospital.city, province?.code].filter(Boolean).join(", ")
         )}`;
   const where = hospital.city ? `${hospital.city}, ${hospital.region}` : hospital.region;
+  const cityPage = cityForHospital(hospital);
   const readAt = hospital.scraped_at ? formatLocalTime(hospital.scraped_at, tz) : null;
 
   let lowHour = -1, highHour = -1;
@@ -412,7 +414,7 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
                 <div><dt className="text-gray-500">Address</dt><dd className="text-gray-900 mt-0.5">{hospital.address}</dd></div>
               )}
               {hospital.city && (
-                <div><dt className="text-gray-500">City</dt><dd className="text-gray-900 mt-0.5">{hospital.city}{hospital.postcode && !hospital.address?.includes(hospital.postcode) ? `, ${hospital.postcode}` : ""}</dd></div>
+                <div><dt className="text-gray-500">City</dt><dd className="text-gray-900 mt-0.5">{cityPage ? <Link href={`/cities/${cityPage.slug}`} className="text-[#12355B] hover:underline">{hospital.city}</Link> : hospital.city}{hospital.postcode && !hospital.address?.includes(hospital.postcode) ? `, ${hospital.postcode}` : ""}</dd></div>
               )}
               {province && (
                 <div>
@@ -549,6 +551,9 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
               </Link>
               <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm">
                 <Link href="/near-me" className="font-medium text-[#12355B] hover:underline">Find by my location</Link>
+                {cityPage && (
+                  <Link href={`/cities/${cityPage.slug}`} className="font-medium text-[#12355B] hover:underline">All ERs near {cityPage.name} &rarr;</Link>
+                )}
                 {province && (
                   <Link href={`/provinces/${province.slug}`} className="font-medium text-[#12355B] hover:underline">All of {province.name} &rarr;</Link>
                 )}

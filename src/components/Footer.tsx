@@ -48,6 +48,11 @@ export function Footer() {
                   All provinces and territories &rarr;
                 </Link>
               </li>
+              <li>
+                <Link href="/cities" className="hover:text-white transition-colors font-medium">
+                  ER wait times by city &rarr;
+                </Link>
+              </li>
             </ul>
           </div>
 

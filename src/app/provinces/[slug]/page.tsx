@@ -7,6 +7,7 @@ import { PROVINCES, provinceBySlug } from "@/lib/provinces";
 import { metricFor } from "@/lib/metrics";
 import { waitSeverity, severityDotColor, waitText, formatLocalTime } from "@/lib/utils";
 import { PageTrust } from "@/components/PageTrust";
+import { getCities } from "@/lib/data/cities";
 
 export function generateStaticParams() {
   return PROVINCES.map((p) => ({ slug: p.slug }));
@@ -112,6 +113,26 @@ export default async function ProvincePage({ params }: { params: Promise<{ slug:
           </ul>
         </section>
       )}
+
+      {(() => {
+        const cities = getCities().filter((c) => c.region === province.name);
+        if (cities.length === 0) return null;
+        return (
+          <section className="mt-10">
+            <h2 className="text-xl font-semibold text-gray-900">Cities in {province.name}</h2>
+            <p className="text-sm text-gray-600 mt-1">Every emergency department within 25 km of each city.</p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {cities.map((c) => (
+                <li key={c.slug}>
+                  <Link href={`/cities/${c.slug}`} className="inline-block rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:border-[#12355B] hover:text-[#12355B]">
+                    {c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })()}
 
       <PageTrust />
     </div>
